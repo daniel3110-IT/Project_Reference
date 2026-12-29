@@ -1,0 +1,77 @@
+# =============================================================================
+# Security-hardened .gitignore — secrets and credentials must NEVER be committed
+# =============================================================================
+
+# --- Environment & secrets ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+.secrets
+*.secret
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cer
+credentials*.json
+credentials*.yml
+credentials*.yaml
+auth.json
+.netrc
+.npmrc
+
+# --- Local database dumps & data exports --------------------------------------
+*.sql.gz
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+local_db/
+db_backup/
+
+# --- OS & editor noise --------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# --- Logs & caches ------------------------------------------------------------
+*.log
+logs/
+.cache/
+tmp/
+temp/
+*.tmp
+
+# --- Build artifacts & dependencies -------------------------------------------
+node_modules/
+vendor/
+dist/
+build/
+out/
+target/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# --- Coverage & test output ---------------------------------------------------
+coverage/
+.nyc_output/
+.pytest_cache/
+*.lcov
+
+# --- Personal / local-only ----------------------------------------------------
+*.local
+*.private
+*.bak
