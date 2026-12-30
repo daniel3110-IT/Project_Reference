@@ -40,6 +40,10 @@ reusing this reference. The detailed docs remain the source of truth:
 | 16 | Simulation fleet as first-class dev infra, ≤15 containers | Reproducible offline scenarios without container sprawl |
 | 17 | Dev/Test-only AI execution; checksummed production handover | Production stays AI-free and human-controlled |
 | 18 | Docs/agent governance as code (AGENT.md/AGENTS.md) | AI agents follow the same rules as humans |
+| 19 | Tabbed mega-menu overflow prevention | Categories beyond scannable size (>7 items) use horizontal tabs + grouped cards — keeps RBAC gating, prevents cognitive overload |
+| 20 | Mode-aware widget loading | Container-specific feature suppression (public chat hidden in the admin container) removes 404 noise without code duplication |
+| 21 | TTL caches for probe endpoints | OIDC discovery + simulator health checks session-cached (60 s–5 min) — the request path never blocks on network I/O |
+| 22 | Bulk approve/purge for pairing queues | Device registration batch actions cut N individual approvals to one click (approve-all + purge-stale >24 h) |
 
 ---
 
@@ -105,6 +109,24 @@ reusing this reference. The detailed docs remain the source of truth:
 
 These rules belong in every project's `AGENT.md` / `AGENTS.md` so that AI
 agents enforce them automatically.
+
+---
+
+## 5.5 Forensic Audit & Verification Pattern
+
+Preserved in the source project's reusable audit suite (`docs/AUDIT/`):
+
+| Phase | Tool | Output |
+|---|---|---|
+| A — Setup | credential validation (`cred_test.py` pattern) | authenticated session cookies |
+| B — Capture | CDP headless Chrome (`capture.py` pattern) | 5 screenshots/route, timings.csv, error logs |
+| C — Analysis | aggregation (`analyze_capture.py`) | min/avg/max stats, top-N slowest, error patterns |
+| D — Mirror | code parse + authenticated scrape (`mirror_audit.py`) | L1–L4 RBAC matrix |
+| E — Probes | overflow + device API probe | overflow.csv, API status JSON |
+
+Every finding maps to: Issue ID → source file:lines → severity → planned fix.
+Fixes are verified by the dual-pass gate (static → runtime) before the audit
+output directory is emptied.
 
 ---
 

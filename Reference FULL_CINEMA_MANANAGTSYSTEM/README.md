@@ -3,7 +3,7 @@
 > A standalone, reusable architectural reference extracted from a real cinema
 > booking/management platform (PHP monolith + MariaDB + Docker dev stack +
 > bounded simulation fleet). Pure architecture — zero source code, zero secrets.
-> Date: 2026-12-29
+> Date: 2026-12-30
 
 ---
 
@@ -122,6 +122,42 @@ member sims in parallel (thread-per-sim pool + shared registry; path routing
 - **Design-to-code mapping:** screen mockup → `ch-*` component + tokens only; every screen links to its route/template
 - **Governance rule:** inspect `mockups/` and design docs before implementing any UI feature
 - Details: [docs/04_UI_AND_MOCKUP_BLUEPRINT.md](docs/04_UI_AND_MOCKUP_BLUEPRINT.md)
+
+---
+
+## 5b. Management Center — navigation & UI patterns (Rev. 115)
+
+- **Two-tier mega-menu** (`mgmt_nav_categories.php` + `management_nav.php`):
+  8 top-level categories, RBAC-filtered via `seiten_recht_map()`; staff-free
+  entries for employee self-service.
+- **Tabbed overflow:** the largest category (29 items) collapses into 4 tabs
+  (Betrieb & Monitoring · Geräte & Hardware · KI & Kommunikation ·
+  Inhalte & Medien), ≤ 11 items per tab, ≤ 6 items per group;
+  `role="tablist"` + `aria-selected` + `[hidden]` panels; deep-link `&mmtab=`.
+- **Tab-first, card-second, accordions-last:** `<details>` hard cap per page;
+  status chips (`.chip--online/offline/pending`), skeleton loaders
+  (`.skeleton`), feature cards — all token-based in `mc_components.css`.
+- **Mode-aware widgets:** the public chat widget is suppressed in the admin
+  container; its `chat_status` route is allowlisted → zero 404 poll noise.
+- **Session caches for probes:** `admin_sso` health check 5 min TTL
+  (687 ms → ~6 ms cached), simulator health 60 s TTL — blocking network I/O
+  never stalls a page render.
+- **Bulk operations:** device registration approves all pending pairings or
+  purges stale (>24 h) ones in one click; CSRF-protected + audited.
+
+---
+
+## 5c. Audit & verification workflow
+
+- Output anatomy: `output_test/<audit_name>/{screenshots,logs,reports,tmp,scripts}`.
+- Automated capture via a stdlib-only CDP client: 5 screenshots per route
+  (1920 collapsed/expanded full-page, 1920/1366/1280 viewports), TTFB/DCL/FCP/LCP
+  metrics, console/network error polling, `<details>` census.
+- Code-level RBAC mirror: parse `seiten_recht_map()` + nav registry → L1–L4 matrix.
+- Dual verification gate: Pass 1 static (syntax, code audit, < 350 lines) →
+  Pass 2 runtime (re-check every Issue ID + regression tests) → only then clean
+  the output directory (`find ... -mindepth 1 -delete`).
+- Reusable playbook: `docs/AUDIT/` (playbook, checklist, report templates).
 
 ---
 
