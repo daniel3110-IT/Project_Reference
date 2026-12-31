@@ -42,7 +42,7 @@ integration is switchable via feature flags with a safe OFF default.
 | API | REST API v1 — own router, token header auth, rate limiting (300 req/min/IP), error envelope, OpenAPI spec | 23 endpoints at baseline |
 | Auth / RBAC | Role hierarchy `customer ⊂ staff ⊂ management` + fine-grained permission keys (`has_permission()` / `require_permission()`) | Permission union across departments |
 | i18n | German default, DE/EN switch; bilingual admin UI via translation helper | Bilingual content pairs for knowledge/news |
-| Dev tooling | Rust desktop GUI (eframe/egui + tokio) for container control; Python CLI tools (stdlib + customtkinter); Bash test scripts; pytest e2e suite | Standalone GUI reads a shared container registry (v2) |
+| Dev tooling | Python desktop GUI for container control (`dev_and_test/cinema_containercontrol_py`); Python CLI tools (stdlib + customtkinter); Bash test scripts; pytest e2e suite | Standalone GUI reads a shared container registry (v2) |
 | AI tooling | Python CLI "AI media toolbox": 5 image providers, aspect-ratio presets, budget guardrails, status dashboard | Dev/Test only; API keys entered manually in a config popup |
 | Containers | Docker + Docker Compose (multiple stacks, profiles, label overlays) | See §4 |
 | Simulation | Python stdlib HTTP mock servers (one shared base image) + ephemeral host mocks | See §5 |
@@ -81,7 +81,7 @@ containers inside the dev stack (AI services attach dynamically).
 │   ├── services/         #   shared simulation base server
 │   ├── tests/            #   smoke, e2e, RBAC matrix, quality gate
 │   ├── e2e/              #   pytest suite
-│   ├── cinema_containercontrol/  # native Rust desktop control GUI
+│   ├── cinema_containercontrol_py/  # Python desktop control GUI
 │   └── tools_dev/        #   docker proxy, code audit, stack model
 ├── docs/                 # English documentation hub (index: docs/README.md)
 ├── workflows/            # AI agent slice protocol
@@ -104,9 +104,9 @@ code only.
 
 | Stack | Services | Purpose |
 |---|---|---|
-| Dev stack (`docker_containers/docker-compose.yml`) | 24 | core web + db + profiles: tools (phpMyAdmin), identity (LDAP + admin), nextcloud (nextcloud, db, redis), office (collabora), mail (self-hosted mail), sso (4 × authentik), erp (erp-db, dolibarr, invoice-ninja), sim (pos simulator), sim-bus (mqtt) |
+| Dev stack (`docker_containers/docker-compose.yml`) | 34 | 3 groups: **Core** (7: db, core-api, public-web, admin-suite, pos-kiosk, cinema-control, kiosk-display — `profile: null`, `core_preset: true`) · **Management** (17, profile-gated: sso 4 × authentik, nextcloud 3, erp 3, identity 2, office, tools, mail, talk, sim-bus) · **Simulation** (10 bundles, profile `sim`, `docker-compose.sim-bundles.yml`) |
 | Apps split (`docker-compose.apps.yml`) | 5 | core-api :8097 · public-web :8081 · admin-suite :8098 · pos-kiosk :8099 · control-center :8100 |
-| Simulation fleet (`docker-compose.sim.yml`) | 33 | identical mock containers, loopback :9001–:9033, profile `sim` |
+| Simulation bundles (`docker-compose.sim-bundles.yml`) | 10 | functional-cohesion bundles, loopback :9001–:9034, profile `sim` |
 | Quick dev (`docker-compose.dev.yml`, root) | 3 | web :8081 + db [+ phpMyAdmin :8082 via profile] |
 | Production (`docker-compose.yml`, root) | 3 | web :8090 + db + mail |
 | Production apps split (`docker-compose.prod.apps.yml`) | 6 | db + 5 app modes :8090–:8094 |
@@ -128,12 +128,10 @@ and `unless-stopped` in production, env-driven secrets from a gitignored
 ### 4.3 Container registry (control plane)
 
 A **shared JSON registry (v2)** describes every container target with group and
-subgroup labels. Baseline: **64 registered targets** — 17 core (web apps, API
-gateway, databases, identity/SSO, caching/bus), 10 management (files/collab,
-admin UIs, mail/groupware, ERP/invoicing), 37 simulation. The registry drives
-the standalone desktop control GUI (Rust) and compose label overlays. Known
-issue: a second legacy registry drifts from the main one (dual-registry drift)
-— treat the v2 registry as the single source of truth.
+subgroup labels. Finalized baseline: **34 registered services — 7 Core · 17
+Management · 10 Simulation bundles**. The registry drives the standalone
+desktop control GUI (`dev_and_test/cinema_containercontrol_py`) and compose
+label overlays. Treat the v2 registry as the single source of truth.
 
 ### 4.4 Production topology
 
@@ -147,16 +145,12 @@ handover package executed by a human operator (AI-free production rule).
 
 ## 5. Simulation Container Architecture & ≤15 Budget
 
-### 5.1 Measured inventory (baseline)
+### 5.1 Measured inventory (finalized)
 
 | Kind | Count | Description |
 |---|---|---|
-| Fleet containers | 34 | identical shared base server (Python 3.12-alpine, stdlib `ThreadingHTTPServer`); uniform HTTP contract: `GET /health`, `GET /state`, `POST /event`, `POST /reset`; env: name, port, group; loopback :9001–:9034 |
-| POS payment simulator | 1 | dedicated payment-terminal simulator :9090 |
+| Simulation bundles | 10 | functional-cohesion bundles (shared base server, Python stdlib `ThreadingHTTPServer`); uniform HTTP contract: `GET /health`, `GET /state`, `POST /event`, `POST /reset`; loopback :9001–:9034 |
 | Ephemeral host mocks | 4 | paypal :8181 · stripe :8182 · credit_card :8183 · mail :8184 (+ SMTP 2525); started/stopped on demand via controller script |
-
-**Total ≈ 39 simulation services** — historically grew one-container-per-
-capability (payment, hardware, gate, chaos, foyer media, data/finance, transit).
 
 ### 5.2 Mandate: ≤ 15 simulation containers (consolidation by functional cohesion)
 
@@ -165,27 +159,27 @@ total**. When new simulation capabilities are needed, do NOT add a 16th
 container — either integrate the function into an existing container or
 reorganize containers by functional domain grouping.
 
-**Reference grouping blueprint (38 → 6 multi-function containers):** one
-process per group running all member sims in parallel (thread-per-sim worker
-pool + shared registry; path routing `/s/<name>/health|state|event|reset`,
-legacy root endpoints kept as aliases).
+**Finalized grouping (10 bundles):** one process per bundle running all member
+sims in parallel (thread-per-sim worker pool + shared registry; path routing
+`/s/<name>/health|state|event|reset`, legacy root endpoints kept as aliases).
 
-| Group container | Absorbs | Domain cohesion |
-|---|---|---|
-| `sim-hardware-av` | 6 sims | cinema-control, screen masking, 3D rig, VIP seating, projector thermals, hall CCTV |
-| `sim-pos-payments` | 9 sims | TSE printer, POS hardware, customer display, tip jar, cash recycler, POS simulator, paypal, stripe, credit-card |
-| `sim-gate-access` | 3 sims | NFC tap, gate turnstile, wallet pass |
-| `sim-chaos-resilience` | 4 sims | webhook race, overflow trigger, chaos engine, split brain |
-| `sim-foyer-media` | 9 sims | signage, trailer stream, PA intercom, captive WiFi, concessions IoT, dispenser, a11y (Greta/screenreader/contrast) |
-| `sim-data-finance` | 7 sims | SEPA bank, DATEV validator, DSFinV-K validator, ticket bot, floor staff, year timelapse, mail |
+| Bundle | Domain cohesion |
+|---|---|
+| `sim-bundle-hardware` | cinema control, screen masking, 3D rig, VIP seating, projector thermals, hall CCTV |
+| `sim-bundle-pos` | TSE printer, POS hardware, customer display, tip jar, cash recycler, POS simulator |
+| `sim-bundle-gate` | NFC tap, gate turnstile, wallet pass |
+| `sim-bundle-chaos` | webhook race, overflow trigger, chaos engine, split brain |
+| `sim-bundle-foyer` | signage, trailer stream, PA intercom, captive WiFi, concessions IoT, dispenser |
+| `sim-bundle-a11y` | accessibility sims (screenreader, contrast stress) |
+| `sim-bundle-data` | SEPA bank, DATEV validator, DSFinV-K validator, ticket bot, floor staff, year timelapse |
+| `sim-bundle-transit` | map/transit simulation (:9034) |
+| `sim-bundle-payment` | payment-terminal simulation |
+| `sim-bundle-mail` | mail simulation |
 
-Plus one shared support service (MQTT bus). Savings: containers 38 → 6 (−84 %),
-estimated RAM ≈ 770 MB → ≈ 210 MB (−73 %), healthchecks/binds 38 → 6.
-
-**Consequence for this reference:** with 6 grouped sim containers + 1 shared
-bus + at most a handful of core/dev containers, the whole stack stays well
-below the 15-container budget. The budget rule and the grouping pattern are
-the transferable assets — not the specific sim names.
+Plus one shared support service (MQTT bus, profile `sim-bus`) — counts against
+the budget. With 10 bundles + shared bus the fleet stays well below the
+15-container budget. The budget rule and the grouping pattern are the
+transferable assets — not the specific sim names.
 
 
 ---

@@ -15,6 +15,9 @@ reusing this reference. The detailed docs remain the source of truth:
 - `docs/02_DATA_MODELS_AND_ERD.md` — entities, ERD, states, indexing
 - `docs/03_WORKFLOWS_AND_API_PATTERNS.md` — booking, concurrency, API patterns
 - `docs/04_UI_AND_MOCKUP_BLUEPRINT.md` — design system, mockups, UI governance
+- `docs/05_ARCHITECTURE_MAP.md` … `docs/12_MODULE_DESCRIPTIONS.md` — finalized-state
+  maps: architecture map, port table, tech-stack profile, SSO/LDAP read-only flow,
+  directory structure, AI toolbox, planning roadmap, module descriptions
 
 ---
 

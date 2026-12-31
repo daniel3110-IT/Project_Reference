@@ -32,6 +32,14 @@ start from proven structure instead of a blank page.
 | [docs/02_DATA_MODELS_AND_ERD.md](docs/02_DATA_MODELS_AND_ERD.md) | Domain entity catalogue, Mermaid ERD, state transitions, indexing & concurrency patterns |
 | [docs/03_WORKFLOWS_AND_API_PATTERNS.md](docs/03_WORKFLOWS_AND_API_PATTERNS.md) | Booking workflow, seat-lock concurrency, pricing, loyalty, QR tickets, webhooks, POS, RBAC, REST API patterns |
 | [docs/04_UI_AND_MOCKUP_BLUEPRINT.md](docs/04_UI_AND_MOCKUP_BLUEPRINT.md) | Design-system architecture, screen inventory, mockups/ scaffold standard, breakpoints, design-to-code mapping |
+| [docs/05_ARCHITECTURE_MAP.md](docs/05_ARCHITECTURE_MAP.md) | Finalized architecture map — stack, entry points, request flow, integration contract, identity, 89-table data model, core/modules/views, 34-container groups |
+| [docs/06_PORT_TABLE.md](docs/06_PORT_TABLE.md) | Finalized port table — 34 services (7 Core · 17 Management · 10 Sim bundles), host simulators, prod compose |
+| [docs/07_TECH_STACK_PROFILE.md](docs/07_TECH_STACK_PROFILE.md) | One-screen tech-stack profile (PHP 8.5 · MariaDB 11.4 · ch-* design system · no framework/CDN) |
+| [docs/08_SSO_LDAP_READONLY_FLOW.md](docs/08_SSO_LDAP_READONLY_FLOW.md) | SSO / LDAP read-only flow — directory contract, role hierarchy, break-glass, account modes, OIDC |
+| [docs/09_DIRECTORY_STRUCTURE.md](docs/09_DIRECTORY_STRUCTURE.md) | Finalized directory layout — app/, dev_and_test/, docs/, core/modules/views separation, cleanup state |
+| [docs/10_TOOLBOX_AI_TOOLBOX.md](docs/10_TOOLBOX_AI_TOOLBOX.md) | AI toolbox reference — gui_app.py entrypoint, studio GUI, budget guardrails, security model, config JSON |
+| [docs/11_PROJECT_PLANNING_ROADMAP.md](docs/11_PROJECT_PLANNING_ROADMAP.md) | Project planning hub index — 9 topic domains, wave registers, Phase I roadmap F-001…F-200 |
+| [docs/12_MODULE_DESCRIPTIONS.md](docs/12_MODULE_DESCRIPTIONS.md) | Module catalogue — domain libs, booking modules, admin shell, integration clients, API layer, 10 sim bundles, pluggable module contract |
 | [ARCHITECTURE_REFERENCE.md](ARCHITECTURE_REFERENCE.md) | Master architectural synthesis: decisions, bounded simulation containers, adaptation blueprints for other domains |
 | [LICENSE](LICENSE) | MIT License (Copyright (c) 2026 Daniel) |
 
